@@ -55,6 +55,7 @@ streamlit run app/app.py
 
 ##Demo Link
 https://manasa-l-hegde-urban-heat-island-appapp-ijwlht.streamlit.app/
+Note: The demo is hosted on Streamlit Community Cloud (free tier), so initial startup may take a few seconds.
 
 ## License
 MIT — see the `LICENSE` file.
