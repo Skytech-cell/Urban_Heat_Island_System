@@ -1,62 +1,82 @@
-# 🌡️ Urban Heat Island — Hyperlocal Mapping
+# 🌡️ Urban Heat Island Effect Analysis & Hyperlocal Heat Risk Mapping System
 
-Data-driven Streamlit application that identifies and visualizes urban heat islands at the ward level. The app fuses satellite thermal imagery, ground weather station readings, and ward-level attributes to produce interactive heat-risk maps, ward dashboards, and actionable green-cover recommendations.
+Software-only environmental analytics platform built with **Streamlit, Pandas, NumPy, Plotly, Folium, and Scikit-learn** to analyze urban heat islands at the ward level, simulate cooling interventions, compute heat-aware routes, and deliver AI-assisted recommendations.
 
-------------------------------------
+> **Scope Note:** This is a strictly software-based system with no physical IoT hardware. Synthetic/simulated datasets are explicitly tagged via `Data_Source`.
 
-## Quick overview
-- Combines satellite + weather + built-environment data into a ward-level `Final_Temperature`.
-- Computes a `Heat_Index` and `Vulnerability_Index`, assigns `Vulnerability_Category` (Low/Medium/High).
-- Streamlit dashboard with interactive Folium map, ward chooser, charts, and an AI heat-risk advisor.
+---
 
-## Features
-- Ward selector with per-ward metrics: heat index, temperature, vulnerability, green cover, and recommendations
-- Interactive Folium map centered on selected ward
-- Altair charts updated for the selected ward and filtered wards
-- Green cover recommendation generator and simple ML risk model
-- LLM-based advisor for natural-language heat-risk questions (configurable APIs)
+## Project Structure
+
+```text
+Urban_Heat_Island-v2/
+├── app.py                     # Streamlit multipage entrypoint (Overview)
+├── config.py                  # Centralized paths, weights, thresholds, and model/API defaults
+├── pages/                     # Streamlit multipage views
+│   ├── 1_Heat_Map.py          # Interactive Folium heatmap & ward inspector
+│   ├── 2_Ward_Analytics.py    # Plotly charts, ML diagnostics, CSV export
+│   ├── 3_What_If_Simulator.py # Ward what-if ML simulator, ₹/ha cost & budget optimizer
+│   ├── 4_Cool_Routing.py      # Shortest vs. coolest paths & shelter finder
+│   ├── 5_AI_Heat_Advisor.py   # Conversational heat-risk advisor
+│   ├── 6_Heat_Equity.py       # Heat Equity choropleth & Top 10 priority wards
+│   ├── 7_Model_Explainability.py # Spatial-CV LST/risk models, confusion matrix & SHAP
+│   ├── 8_Trends.py            # 2015-2025 LST trends, Mann-Kendall & warm-night analysis
+│   └── 9_Refuge_Finder.py     # Nearest parks, malls, metro stations & hospitals map
+├── data/                      # Canonical schema, validation, synthetic generator
+│   └── processed/             # Generated wards.parquet & WARDS_SCHEMA.md column docs
+├── src/
+│   ├── data_loader/           # Bengaluru GeoJSON/GeoTIFF/OSMnx/WorldPop loader + synthetic fallback
+│   ├── features/              # Temperature fusion, Heat/Vulnerability indices, recommendations
+│   ├── models/                # Scikit-learn RandomForest risk classifier
+│   ├── simulation/            # Cooling intervention scenario engine
+│   ├── routing/               # Heat-aware spatial graph routing & shelter finder
+│   ├── llm/                   # Advisor context, prompts, deterministic & LLM backends
+│   └── visualization/         # Folium map & Plotly chart builders
+├── scripts/                   # CLI dataset generation & enrichment helpers
+└── tests/                     # Automated pytest suite
+```
+
+---
 
 ## Quickstart (Windows)
-1. Clone the repo and create a virtual environment
 
 ```bash
-git clone https://github.com/Manasa-L-Hegde/Urban_Heat_Island.git
-cd Urban_Heat_Island
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-2. Generate or place dataset
+### 1. (Optional) Pre-generate Bengaluru ward Parquet dataset
 
 ```bash
-python -m src.data_generation
+python scripts/generate_dataset.py
 ```
 
-3. Run the dashboard
+This builds `data/processed/wards.parquet` (198 Bengaluru wards) and documents all columns in `data/processed/WARDS_SCHEMA.md` using local GeoJSON/GeoTIFF/WorldPop + OSMnx when available, or a clearly-labelled offline synthetic fallback otherwise. If `data/processed/wards.parquet` is missing, `app.py` automatically generates and caches it on startup.
+
+### 2. Run the Streamlit dashboard
 
 ```bash
-streamlit run app/app.py
+streamlit run app.py
 ```
 
-## Project layout
-- `app/` — Streamlit UI (`app.py`) and helpers
-- `src/` — data generation, fusion, heat-index, advisor, and map builder
-- `data/` — generated or provided ward-level CSV (`ward_data.csv`)
-- `models/` — simple ML model for risk labeling
-- `visualization/`, `processing/`, `outputs/` — supporting scripts and outputs
+### 3. Run tests
 
-## Deployment notes
-- The app uses third-party APIs (OpenAI / Google Generative AI) optionally — set credentials as environment variables before deploying.
-- For a quick deploy, push to Streamlit Community Cloud, Railway, or Render. Replace the `Live demo` URL above once deployed.
+```bash
+pytest
+```
 
-## Contributing
-- Fork, create a feature branch, and submit a PR. Please include small, focused changes with tests when possible.
+---
 
-##Demo Link
-https://manasa-l-hegde-urban-heat-island-appapp-ijwlht.streamlit.app/
-Note: The demo is hosted on Streamlit Community Cloud (free tier), so initial startup may take a few seconds.
+## Environment Variables (Optional LLM Backends)
+
+The advisor works offline using deterministic data-driven rules. To enable optional LLM generation, set one of:
+
+- `OPENAI_API_KEY` (optional `OPENAI_MODEL`)
+- `GEMINI_API_KEY` (optional `GEMINI_MODEL`)
+
+---
 
 ## License
-MIT — see the `LICENSE` file.
 
+MIT — see [LICENSE](LICENSE).

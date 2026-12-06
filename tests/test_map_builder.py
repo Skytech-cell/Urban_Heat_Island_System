@@ -1,54 +1,49 @@
-import os
-import sys
+"""Tests for Folium map and route map builders."""
+
+from __future__ import annotations
+
+import folium
 import pandas as pd
 
-# Ensure test can import package modules by adding project root to sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-from src.map_builder import build_map
-import folium
+from data.schema import Columns
+from src.routing.cool_routing import find_nearest_cooling_shelters, find_shortest_and_coolest_routes
+from src.visualization.folium_map import build_map, build_route_map
 
 
-def test_build_map_returns_folium_map():
-    df = pd.DataFrame([
-        {
-            "Ward Name": "A",
-            "Latitude": 12.97,
-            "Longitude": 77.59,
-            "Heat_Index": 55.0,
-            "Vulnerability_Index": 40.0,
-            "AI_Predicted_Risk": "Medium",
-            "Recommendations": "Plant trees",
-        },
-        {
-            "Ward Name": "B",
-            "Latitude": 12.98,
-            "Longitude": 77.60,
-            "Heat_Index": 65.0,
-            "Vulnerability_Index": 45.0,
-            "AI_Predicted_Risk": "High",
-            "Recommendations": "Install cool roofs",
-        },
-    ])
-    m = build_map(df)
-    assert isinstance(m, folium.Map)
+def test_build_map_returns_folium_map_and_does_not_mutate_input():
+    df = pd.DataFrame(
+        [
+            {
+                Columns.WARD_NAME: "Ward A",
+                Columns.LATITUDE: 28.61,
+                Columns.LONGITUDE: 77.21,
+                Columns.HEAT_INDEX: 55.0,
+            },
+            {
+                Columns.WARD_NAME: "Ward B",
+                Columns.LATITUDE: 28.62,
+                Columns.LONGITUDE: 77.22,
+                Columns.HEAT_INDEX: 75.0,
+            },
+        ]
+    )
+    original_cols = list(df.columns)
+    fmap = build_map(df, selected_ward="Ward A")
+    assert isinstance(fmap, folium.Map)
+    assert list(df.columns) == original_cols
 
 
-def test_build_map_with_selected_ward():
-    df = pd.DataFrame([
-        {
-            "Ward Name": "A",
-            "Latitude": 12.97,
-            "Longitude": 77.59,
-            "Heat_Index": 55.0,
-        },
-        {
-            "Ward Name": "B",
-            "Latitude": 12.98,
-            "Longitude": 77.60,
-            "Heat_Index": 65.0,
-        },
-    ])
-    # Ensure providing selected_ward doesn't raise and returns a map
-    m = build_map(df, selected_ward="A")
-    assert isinstance(m, folium.Map)
+def test_build_map_includes_selected_ward_even_when_downsampled(sample_featured_df: pd.DataFrame):
+    selected = str(sample_featured_df.iloc[-1][Columns.WARD_NAME])
+    fmap = build_map(sample_featured_df, selected_ward=selected, max_markers=5)
+    html_output = fmap.get_root().render()
+    assert selected in html_output
+
+
+def test_build_route_map_renders(sample_featured_df: pd.DataFrame):
+    w1 = str(sample_featured_df.iloc[0][Columns.WARD_NAME])
+    w2 = str(sample_featured_df.iloc[-1][Columns.WARD_NAME])
+    comp = find_shortest_and_coolest_routes(sample_featured_df, w1, w2)
+    shelters = find_nearest_cooling_shelters(sample_featured_df, w1, top_n=2)
+    rmap = build_route_map(sample_featured_df, comp, shelters=shelters)
+    assert isinstance(rmap, folium.Map)
